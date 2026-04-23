@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ROROS — Limited Edition Apparel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0a;
+    --fg: #f5f5f0;
+    --accent: #c8ff00;
+    --muted: #444444;
+    --border: #1e1e1e;
+    --card-bg: #111111;
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  html { background: var(--bg); color: var(--fg); font-family: var(--font-display); }
+  body { min-height: 100vh; overflow-x: hidden; }
+
+  ::selection { background: var(--accent); color: #000; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 2px; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes slideIn {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "accentColor": "#aeff00",
+  "bgColor": "#0a0a0a",
+  "brandName": "ROROS",
+  "heroTagline": "Wear Your World",
+  "currency": "USD"
+}/*EDITMODE-END*/;
+
+// ── PRODUCTS ──────────────────────────────────────────────────────────────
+const PRODUCTS = [
+  {
+    id: 1, name: "VOID TEE", category: "T-SHIRT", price: 420000,
+    sizes: ["S","M","L","XL","XXL"], colors: ["#ffffff","#0a0a0a","#c8ff00"],
+    badge: "BEST SELLER",
+    desc: "Unisex 100% combed cotton tee. Premium DTG print, colorfast through 50+ washes. Light oversized fit.",
+    img: null
+  },
+  {
+    id: 2, name: "SIGNAL HOODIE", category: "HOODIE", price: 780000,
+    sizes: ["S","M","L","XL"], colors: ["#1a1a1a","#2d2d2d","#ffffff"],
+    badge: "NEW",
+    desc: "Heavyweight 380gsm hoodie with soft fleece lining. Kangaroo pocket, premium drawstring. Regular fit.",
+    img: null
+  },
+  {
+    id: 3, name: "GRID POSTER", category: "POSTER", price: 180000,
+    sizes: ["A3","A2","A1"], colors: ["#ffffff"],
+    badge: null,
+    desc: "Inkjet print on 280gsm photo paper. True-to-life colors, sharp detail. Frame not included.",
+    img: null
+  },
+  {
+    id: 4, name: "MONO MUG", category: "MUG", price: 220000,
+    sizes: ["350ml","500ml"], colors: ["#ffffff","#0a0a0a"],
+    badge: null,
+    desc: "Premium ceramic mug, sublimation printed, microwave safe. Excellent heat resistance.",
+    img: null
+  },
+  {
+    id: 5, name: "NOISE TOTE", category: "TOTE BAG", price: 160000,
+    sizes: ["ONE SIZE"], colors: ["#f5f5f0","#c8ff00"],
+    badge: "HOT",
+    desc: "12oz canvas tote. Hand screen-printed. 65cm straps, supports up to 10kg.",
+    img: null
+  },
+  {
+    id: 6, name: "PHASE HOODIE", category: "HOODIE", price: 850000,
+    sizes: ["XS","S","M","L","XL"], colors: ["#c8ff00","#0a0a0a"],
+    badge: "LIMITED",
+    desc: "Limited edition. Heavyweight 420gsm hoodie. Hand screen-printed — each piece is unique.",
+    img: null
+  },
+];
+
+const fmt = (price, currency) => {
+  if (currency === "VND") return price.toLocaleString('vi-VN') + " ₫";
+  if (currency === "USD") return "$" + (price / 25000).toFixed(2);
+  return price.toLocaleString() + " ₫";
+};
+
+// ── PRODUCT PLACEHOLDER ────────────────────────────────────────────────────
+function ProductPlaceholder({ category, color = "#c8ff00", size = 1 }) {
+  const shapes = {
+    "T-SHIRT": (
+      <svg viewBox="0 0 200 220" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:'100%',height:'100%'}}>
+        <rect width="200" height="220" fill="#111"/>
+        <path d="M70 40 L40 70 L60 80 L60 180 L140 180 L140 80 L160 70 L130 40 L110 55 C105 60 95 60 90 55 Z" fill={color} opacity="0.15" stroke={color} strokeWidth="1.5"/>
+        <text x="100" y="215" textAnchor="middle" fill={color} fontSize="9" fontFamily="DM Mono" opacity="0.5">T-SHIRT</text>
+      </svg>
+    ),
+    "HOODIE": (
+      <svg viewBox="0 0 200 220" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:'100%',height:'100%'}}>
+        <rect width="200" height="220" fill="#111"/>
+        <path d="M65 35 L35 75 L58 85 L58 185 L142 185 L142 85 L165 75 L135 35 C125 48 110 55 100 55 C90 55 75 48 65 35Z" fill={color} opacity="0.12" stroke={color} strokeWidth="1.5"/>
+        <path d="M85 35 C90 50 110 50 115 35" stroke={color} strokeWidth="1.5" fill="none" opacity="0.6"/>
+        <text x="100" y="215" textAnchor="middle" fill={color} fontSize="9" fontFamily="DM Mono" opacity="0.5">HOODIE</text>
+      </svg>
+    ),
+    "POSTER": (
+      <svg viewBox="0 0 200 220" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:'100%',height:'100%'}}>
+        <rect width="200" height="220" fill="#111"/>
+        <rect x="35" y="30" width="130" height="160" fill={color} opacity="0.08" stroke={color} strokeWidth="1.5"/>
+        <line x1="55" y1="70" x2="145" y2="70" stroke={color} strokeWidth="8" strokeLinecap="square" opacity="0.4"/>
+        <line x1="55" y1="90" x2="120" y2="90" stroke={color} strokeWidth="2" opacity="0.2"/>
+        <line x1="55" y1="105" x2="140" y2="105" stroke={color} strokeWidth="2" opacity="0.2"/>
+        <line x1="55" y1="120" x2="100" y2="120" stroke={color} strokeWidth="2" opacity="0.2"/>
+        <rect x="55" y="140" width="90" height="35" fill={color} opacity="0.1" stroke={color} strokeWidth="1" strokeDasharray="3 2"/>
+        <text x="100" y="215" textAnchor="middle" fill={color} fontSize="9" fontFamily="DM Mono" opacity="0.5">POSTER</text>
+      </svg>
+    ),
+    "MUG": (
+      <svg viewBox="0 0 200 220" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:'100%',height:'100%'}}>
+        <rect width="200" height="220" fill="#111"/>
+        <path d="M55 60 L55 165 C55 172 62 178 70 178 L130 178 C138 178 145 172 145 165 L145 60 Z" fill={color} opacity="0.1" stroke={color} strokeWidth="1.5"/>
+        <path d="M145 90 C160 90 170 100 170 115 C170 130 160 140 145 140" stroke={color} strokeWidth="1.5" fill="none"/>
+        <line x1="55" y1="60" x2="145" y2="60" stroke={color} strokeWidth="2" opacity="0.6"/>
+        <text x="100" y="215" textAnchor="middle" fill={color} fontSize="9" fontFamily="DM Mono" opacity="0.5">MUG</text>
+      </svg>
+    ),
+    "TOTE BAG": (
+      <svg viewBox="0 0 200 220" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:'100%',height:'100%'}}>
+        <rect width="200" height="220" fill="#111"/>
+        <path d="M75 50 C75 30 125 30 125 50" stroke={color} strokeWidth="2" fill="none"/>
+        <rect x="45" y="55" width="110" height="120" rx="4" fill={color} opacity="0.1" stroke={color} strokeWidth="1.5"/>
+        <line x1="70" y1="95" x2="130" y2="95" stroke={color} strokeWidth="6" strokeLinecap="square" opacity="0.35"/>
+        <line x1="70" y1="112" x2="115" y2="112" stroke={color} strokeWidth="2" opacity="0.2"/>
+        <text x="100" y="215" textAnchor="middle" fill={color} fontSize="9" fontFamily="DM Mono" opacity="0.5">TOTE BAG</text>
+      </svg>
+    ),
+  };
+  return shapes[category] || shapes["T-SHIRT"];
+}
+
+// ── NAV ────────────────────────────────────────────────────────────────────
+function Nav({ cartCount, onCartOpen, tweaks, page, setPage }) {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const fn = () => setScrolled(window.scrollY > 40);
+    window.addEventListener('scroll', fn);
+    return () => window.removeEventListener('scroll', fn);
+  }, []);
+
+  return (
+    <nav style={{
+      position: 'fixed', top: 0, left: 0, right: 0, zIndex: 100,
+      borderBottom: scrolled ? `1px solid var(--border)` : '1px solid transparent',
+      background: scrolled ? 'rgba(10,10,10,0.95)' : 'transparent',
+      backdropFilter: scrolled ? 'blur(12px)' : 'none',
+      transition: 'all 0.3s ease',
+      padding: '0 40px', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+    }}>
+      <button onClick={() => setPage('home')} style={{background:'none',border:'none',cursor:'pointer',color:'var(--fg)',letterSpacing:'0.2em',fontSize:18,fontWeight:700,fontFamily:'var(--font-display)'}}>
+        {tweaks.brandName}
+      </button>
+      <div style={{display:'flex',gap:32,alignItems:'center'}}>
+        {['home','shop','about'].map(p => (
+          <button key={p} onClick={() => setPage(p)} style={{
+            background:'none',border:'none',cursor:'pointer',
+            color: page === p ? tweaks.accentColor : 'var(--fg)',
+            fontFamily:'var(--font-mono)',fontSize:12,letterSpacing:'0.12em',
+            textTransform:'uppercase', opacity: page === p ? 1 : 0.6,
+            transition:'all 0.2s', padding:'4px 0',
+            borderBottom: page === p ? `1px solid ${tweaks.accentColor}` : '1px solid transparent',
+          }}>
+            {p === 'home' ? 'Home' : p === 'shop' ? 'Shop' : 'About'}
+          </button>
+        ))}
+      </div>
+      <button onClick={onCartOpen} style={{
+        background:'none',border:`1px solid var(--border)`,cursor:'pointer',
+        color:'var(--fg)',fontFamily:'var(--font-mono)',fontSize:12,letterSpacing:'0.1em',
+        padding:'8px 18px',display:'flex',alignItems:'center',gap:10,
+        transition:'all 0.2s',
+      }}
+        onMouseEnter={e => { e.currentTarget.style.borderColor = tweaks.accentColor; e.currentTarget.style.color = tweaks.accentColor; }}
+        onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--fg)'; }}
+      >
+        CART
+        {cartCount > 0 && <span style={{background:tweaks.accentColor,color:'#000',borderRadius:'50%',width:18,height:18,display:'flex',alignItems:'center',justifyContent:'center',fontSize:10,fontWeight:700}}>{cartCount}</span>}
+      </button>
+    </nav>
+  );
+}
+
+// ── HERO ──────────────────────────────────────────────────────────────────
+function Hero({ tweaks, setPage }) {
+  return (
+    <section style={{minHeight:'100vh',display:'flex',flexDirection:'column',justifyContent:'flex-end',padding:'0 40px 80px',position:'relative',overflow:'hidden'}}>
+      {/* Background grid */}
+      <div style={{position:'absolute',inset:0,backgroundImage:'linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px)',backgroundSize:'80px 80px',opacity:0.4}}/>
+      {/* Accent blob */}
+      <div style={{position:'absolute',top:'20%',right:'8%',width:320,height:320,background:tweaks.accentColor,borderRadius:'50%',filter:'blur(120px)',opacity:0.08,pointerEvents:'none'}}/>
+
+      <div style={{position:'relative',animation:'fadeUp 0.9s ease both'}}>
+        <p style={{fontFamily:'var(--font-mono)',fontSize:11,letterSpacing:'0.25em',color:tweaks.accentColor,marginBottom:24,textTransform:'uppercase'}}>
+          — Limited Edition / Drop Culture
+        </p>
+        <h1 style={{fontSize:'clamp(64px, 10vw, 140px)',fontWeight:700,lineHeight:0.92,letterSpacing:'-0.03em',marginBottom:40,textWrap:'balance'}}>
+          {tweaks.heroTagline}<br/>
+          <span style={{color:tweaks.accentColor}}>.</span>
+        </h1>
+        <div style={{display:'flex',gap:16,alignItems:'center',flexWrap:'wrap'}}>
+          <button onClick={() => setPage('shop')} style={{
+            background:tweaks.accentColor,color:'#000',border:'none',cursor:'pointer',
+            padding:'16px 40px',fontFamily:'var(--font-display)',fontSize:14,fontWeight:700,
+            letterSpacing:'0.12em',textTransform:'uppercase',transition:'all 0.2s',
+          }}
+            onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = `0 8px 24px ${tweaks.accentColor}33`; }}
+            onMouseLeave={e => { e.currentTarget.style.transform = ''; e.currentTarget.style.boxShadow = ''; }}
+          >
+            Explore Shop
+          </button>
+          <button style={{
+            background:'none',color:'var(--fg)',border:'1px solid var(--border)',cursor:'pointer',
+            padding:'16px 40px',fontFamily:'var(--font-display)',fontSize:14,fontWeight:500,
+            letterSpacing:'0.12em',textTransform:'uppercase',transition:'all 0.2s',
+          }}
+            onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--fg)'; }}
+            onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; }}
+          >
+            Our Story
+          </button>
+        </div>
+      </div>
+
+      {/* Stats row */}
+      <div style={{position:'absolute',bottom:80,right:40,display:'flex',gap:40,animation:'fadeUp 1.1s 0.2s ease both',opacity:0}}>
+        {[['500+','Unique Designs'],['10K+','Happy Customers'],['48h','Crafted & Shipped']].map(([n,l]) => (
+          <div key={n} style={{textAlign:'right'}}>
+            <div style={{fontSize:28,fontWeight:700,letterSpacing:'-0.02em',color:tweaks.accentColor}}>{n}</div>
+            <div style={{fontFamily:'var(--font-mono)',fontSize:10,letterSpacing:'0.1em',opacity:0.4,textTransform:'uppercase'}}>{l}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Marquee */}
+      <div style={{position:'absolute',bottom:0,left:0,right:0,height:40,borderTop:'1px solid var(--border)',overflow:'hidden',display:'flex',alignItems:'center',background:'var(--bg)'}}>
+        <div style={{display:'flex',animation:'marquee 20s linear infinite',whiteSpace:'nowrap'}}>
+          {Array(4).fill(['FREE SHIP OVER $50','CRAFTED WITH INTENT','SHIPS IN 48H','LIMITED EDITION DROPS','NEW DROP EVERY WEEK']).flat().map((t,i) => (
+            <span key={i} style={{fontFamily:'var(--font-mono)',fontSize:10,letterSpacing:'0.2em',opacity:0.35,padding:'0 32px',textTransform:'uppercase'}}>
+              {t} <span style={{color:tweaks.accentColor}}>✦</span>
+            </span>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ── PRODUCT CARD ────────────────────────────────────────────────────────────
+function ProductCard({ product, onSelect, tweaks }) {
+  const [hovered, setHovered] = useState(false);
+  const accentCol = product.colors[0] === '#ffffff' ? tweaks.accentColor : product.colors[0];
+
+  return (
+    <div
+      onClick={() => onSelect(product)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      style={{
+        cursor:'pointer',
+        background: hovered ? '#141414' : 'var(--card-bg)',
+        border:`1px solid ${hovered ? '#2a2a2a' : 'var(--border)'}`,
+        transition:'all 0.25s ease',
+        transform: hovered ? 'translateY(-4px)' : 'none',
+        position:'relative',overflow:'hidden',
+      }}
+    >
+      {product.badge && (
+        <div style={{position:'absolute',top:14,left:14,zIndex:2,background:tweaks.accentColor,color:'#000',fontFamily:'var(--font-mono)',fontSize:9,letterSpacing:'0.15em',padding:'3px 8px',fontWeight:700}}>
+          {product.badge}
+        </div>
+      )}
+
+      {/* Product visual */}
+      <div style={{aspectRatio:'1',overflow:'hidden',background:'#0e0e0e',position:'relative'}}>
+        <ProductPlaceholder category={product.category} color={tweaks.accentColor} />
+      </div>
+
+      <div style={{padding:'16px 18px 20px'}}>
+        <p style={{fontFamily:'var(--font-mono)',fontSize:9,letterSpacing:'0.2em',opacity:0.4,marginBottom:6,textTransform:'uppercase'}}>{product.category}</p>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline'}}>
+          <h3 style={{fontSize:16,fontWeight:700,letterSpacing:'0.05em'}}>{product.name}</h3>
+          <span style={{fontFamily:'var(--font-mono)',fontSize:13,color: hovered ? tweaks.accentColor : 'var(--fg)',transition:'color 0.2s'}}>
+            {fmt(product.price, tweaks.currency)}
+          </span>
+        </div>
+        {/* Color dots */}
+        <div style={{display:'flex',gap:6,marginTop:10}}>
+          {product.colors.map(c => (
+            <div key={c} style={{width:10,height:10,borderRadius:'50%',background:c,border:`1px solid ${c === '#0a0a0a' || c === '#1a1a1a' ? '#333' : 'transparent'}`}}/>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── SHOP PAGE ──────────────────────────────────────────────────────────────
+function ShopPage({ tweaks, onSelect }) {
+  const [filter, setFilter] = useState('ALL');
+  const cats = ['ALL','T-SHIRT','HOODIE','POSTER','MUG','TOTE BAG'];
+  const filtered = filter === 'ALL' ? PRODUCTS : PRODUCTS.filter(p => p.category === filter);
+
+  return (
+    <div style={{paddingTop:80,minHeight:'100vh'}}>
+      {/* Shop header */}
+      <div style={{padding:'60px 40px 40px',borderBottom:'1px solid var(--border)'}}>
+        <p style={{fontFamily:'var(--font-mono)',fontSize:11,letterSpacing:'0.2em',color:tweaks.accentColor,marginBottom:12,textTransform:'uppercase'}}>— Collection</p>
+        <h2 style={{fontSize:'clamp(36px,5vw,64px)',fontWeight:700,letterSpacing:'-0.02em'}}>Shop</h2>
+      </div>
+
+      {/* Filter */}
+      <div style={{padding:'24px 40px',borderBottom:'1px solid var(--border)',display:'flex',gap:8,flexWrap:'wrap'}}>
+        {cats.map(c => (
+          <button key={c} onClick={() => setFilter(c)} style={{
+            background: filter === c ? tweaks.accentColor : 'none',
+            color: filter === c ? '#000' : 'var(--fg)',
+            border:`1px solid ${filter === c ? tweaks.accentColor : 'var(--border)'}`,
+            fontFamily:'var(--font-mono)',fontSize:10,letterSpacing:'0.15em',
+            padding:'7px 16px',cursor:'pointer',textTransform:'uppercase',
+            transition:'all 0.2s',
+          }}>
+            {c}
+          </button>
+        ))}
+        <span style={{marginLeft:'auto',fontFamily:'var(--font-mono)',fontSize:10,opacity:0.4,alignSelf:'center',letterSpacing:'0.1em'}}>{filtered.length} ITEMS</span>
+      </div>
+
+      {/* Grid */}
+      <div style={{padding:'40px',display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(280px,1fr))',gap:1,background:'var(--border)'}}>
+        {filtered.map(p => (
+          <div key={p.id} style={{background:'var(--bg)'}}>
+            <ProductCard product={p} onSelect={onSelect} tweaks={tweaks} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ── PRODUCT MODAL ──────────────────────────────────────────────────────────
+function ProductModal({ product, onClose, onAddToCart, tweaks }) {
+  const [size, setSize] = useState(product.sizes[0]);
+  const [color, setColor] = useState(product.colors[0]);
+  const [qty, setQty] = useState(1);
+  const [added, setAdded] = useState(false);
+
+  const handleAdd = () => {
+    onAddToCart({ ...product, selectedSize: size, selectedColor: color, qty });
+    setAdded(true);
+    setTimeout(() => setAdded(false), 1800);
+  };
+
+  return (
+    <div onClick={onClose} style={{position:'fixed',inset:0,zIndex:200,background:'rgba(0,0,0,0.85)',display:'flex',alignItems:'center',justifyContent:'center',padding:24,animation:'fadeIn 0.2s ease'}}>
+      <div onClick={e => e.stopPropagation()} style={{
+        background:'#0f0f0f',border:'1px solid var(--border)',
+        maxWidth:880,width:'100%',display:'grid',gridTemplateColumns:'1fr 1fr',
+        animation:'fadeUp 0.3s ease',maxHeight:'90vh',overflow:'auto',
+      }}>
+        {/* Image */}
+        <div style={{background:'#0a0a0a',display:'flex',alignItems:'center',justifyContent:'center',minHeight:380}}>
+          <div style={{width:'75%',aspectRatio:'1'}}>
+            <ProductPlaceholder category={product.category} color={tweaks.accentColor} />
+          </div>
+        </div>
+
+        {/* Info */}
+        <div style={{padding:'40px 36px',display:'flex',flexDirection:'column',gap:20}}>
+          <button onClick={onClose} style={{alignSelf:'flex-end',background:'none',border:'none',color:'var(--muted)',cursor:'pointer',fontFamily:'var(--font-mono)',fontSize:11,letterSpacing:'0.1em'}}>ESC ✕</button>
+
+          <div>
+            <p style={{fontFamily:'var(--font-mono)',fontSize:9,letterSpacing:'0.2em',color:tweaks.accentColor,marginBottom:8,textTransform:'uppercase'}}>{product.category}</p>
+            <h2 style={{fontSize:28,fontWeight:700,letterSpacing:'-0.01em',marginBottom:6}}>{product.name}</h2>
+            <p style={{fontSize:22,fontFamily:'var(--font-mono)',fontWeight:400}}>{fmt(product.price, tweaks.currency)}</p>
+          </div>
+
+          <p style={{fontSize:13,lineHeight:1.7,opacity:0.6}}>{product.desc}</p>
+
+          {/* Size */}
+          <div>
+            <p style={{fontFamily:'var(--font-mono)',fontSize:10,letterSpacing:'0.15em',opacity:0.5,marginBottom:8,textTransform:'uppercase'}}>Size</p>
+            <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+              {product.sizes.map(s => (
+                <button key={s} onClick={() => setSize(s)} style={{
+                  background: size === s ? tweaks.accentColor : 'none',
+                  color: size === s ? '#000' : 'var(--fg)',
+                  border:`1px solid ${size === s ? tweaks.accentColor : 'var(--border)'}`,
+                  fontFamily:'var(--font-mono)',fontSize:11,padding:'7px 14px',cursor:'pointer',
+                  transition:'all 0.15s',fontWeight: size === s ? 700 : 400,
+                }}>{s}</button>
+              ))}
+            </div>
+          </div>
+
+          {/* Color */}
+          <div>
+            <p style={{fontFamily:'var(--font-mono)',fontSize:10,letterSpacing:'0.15em',opacity:0.5,marginBottom:8,textTransform:'uppercase'}}>Color</p>
+            <div style={{display:'flex',gap:8}}>
+              {product.colors.map(c => (
+                <button key={c} onClick={() => setColor(c)} style={{
+                  width:28,height:28,borderRadius:'50%',background:c,border:'none',cursor:'pointer',
+                  boxShadow: color === c ? `0 0 0 2px var(--bg), 0 0 0 4px ${tweaks.accentColor}` : `0 0 0 1px ${c === '#0a0a0a' ? '#333' : 'transparent'}`,
+                  transition:'all 0.15s',
+                }}/>
+              ))}
+            </div>
+          </div>
+
+          {/* Qty */}
+          <div style={{display:'flex',alignItems:'center',gap:12}}>
+            <p style={{fontFamily:'var(--font-mono)',fontSize:10,letterSpacing:'0.15em',opacity:0.5,textTransform:'uppercase'}}>Qty</p>
+            <div style={{display:'flex',alignItems:'center',border:'1px solid var(--border)'}}>
+              <button onClick={() => setQty(q => Math.max(1,q-1))} style={{background:'none',border:'none',color:'var(--fg)',width:36,height:36,cursor:'pointer',fontSize:16,transition:'background 0.15s'}}
+                onMouseEnter={e => e.currentTarget.style.background='#1a1a1a'}
+                onMouseLeave={e => e.currentTarget.style.background='none'}
+              >−</button>
+              <span style={{width:36,textAlign:'center',fontFamily:'var(--font-mono)',fontSize:13}}>{qty}</span>
+              <button onClick={() => setQty(q => q+1)} style={{background:'none',border:'none',color:'var(--fg)',width:36,height:36,cursor:'pointer',fontSize:16,transition:'background 0.15s'}}
+                onMouseEnter={e => e.currentTarget.style.background='#1a1a1a'}
+                onMouseLeave={e => e.currentTarget.style.background='none'}
+              >+</button>
+            </div>
+          </div>
+
+          <button onClick={handleAdd} style={{
+            background: added ? '#1a1a1a' : tweaks.accentColor,
+            color: added ? tweaks.accentColor : '#000',
+            border: added ? `1px solid ${tweaks.accentColor}` : 'none',
+            padding:'16px',fontFamily:'var(--font-display)',fontSize:14,fontWeight:700,
+            letterSpacing:'0.12em',textTransform:'uppercase',cursor:'pointer',
+            transition:'all 0.25s',marginTop:'auto',
+          }}>
+            {added ? '✓ ADDED TO CART' : 'ADD TO CART'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── CART SIDEBAR ────────────────────────────────────────────────────────────
+function CartSidebar({ cart, onClose, onRemove, onUpdateQty, tweaks }) {
+  const total = cart.reduce((s,i) => s + i.price * i.qty, 0);
+
+  return (
+    <>
+      <div onClick={onClose} style={{position:'fixed',inset:0,zIndex:300,background:'rgba(0,0,0,0.7)',animation:'fadeIn 0.2s ease'}}/>
+      <div style={{position:'fixed',top:0,right:0,bottom:0,zIndex:301,width:420,background:'#0d0d0d',borderLeft:'1px solid var(--border)',display:'flex',flexDirection:'column',animation:'slideIn 0.3s ease'}}>
+        <div style={{padding:'28px 28px 20px',borderBottom:'1px solid var(--border)',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+          <h3 style={{fontWeight:700,fontSize:16,letterSpacing:'0.05em'}}>CART <span style={{fontFamily:'var(--font-mono)',fontSize:12,opacity:0.4,fontWeight:400}}>({cart.length})</span></h3>
+          <button onClick={onClose} style={{background:'none',border:'none',color:'var(--muted)',cursor:'pointer',fontSize:18}}>✕</button>
+        </div>
+
+        <div style={{flex:1,overflowY:'auto',padding:'20px 28px'}}>
+          {cart.length === 0 ? (
+            <div style={{textAlign:'center',paddingTop:80}}>
+              <div style={{fontSize:40,opacity:0.15,marginBottom:16}}>□</div>
+              <p style={{fontFamily:'var(--font-mono)',fontSize:11,opacity:0.4,letterSpacing:'0.1em'}}>YOUR CART IS EMPTY</p>
+            </div>
+          ) : cart.map((item, idx) => (
+            <div key={idx} style={{display:'flex',gap:14,marginBottom:20,paddingBottom:20,borderBottom:'1px solid var(--border)'}}>
+              <div style={{width:70,height:70,background:'#111',flexShrink:0,overflow:'hidden'}}>
+                <ProductPlaceholder category={item.category} color={tweaks.accentColor} />
+              </div>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:8}}>
+                  <div>
+                    <p style={{fontWeight:600,fontSize:13,letterSpacing:'0.04em'}}>{item.name}</p>
+                    <p style={{fontFamily:'var(--font-mono)',fontSize:10,opacity:0.4,marginTop:3}}>{item.selectedSize} / {item.category}</p>
+                  </div>
+                  <button onClick={() => onRemove(idx)} style={{background:'none',border:'none',color:'var(--muted)',cursor:'pointer',fontSize:14,flexShrink:0}}>✕</button>
+                </div>
+                <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginTop:10}}>
+                  <div style={{display:'flex',alignItems:'center',border:'1px solid var(--border)'}}>
+                    <button onClick={() => onUpdateQty(idx,-1)} style={{background:'none',border:'none',color:'var(--fg)',width:26,height:26,cursor:'pointer',fontSize:13}}>−</button>
+                    <span style={{width:26,textAlign:'center',fontFamily:'var(--font-mono)',fontSize:11}}>{item.qty}</span>
+                    <button onClick={() => onUpdateQty(idx,1)} style={{background:'none',border:'none',color:'var(--fg)',width:26,height:26,cursor:'pointer',fontSize:13}}>+</button>
+                  </div>
+                  <span style={{fontFamily:'var(--font-mono)',fontSize:12,color:tweaks.accentColor}}>{fmt(item.price * item.qty, tweaks.currency)}</span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {cart.length > 0 && (
+          <div style={{padding:'20px 28px 32px',borderTop:'1px solid var(--border)'}}>
+            <div style={{display:'flex',justifyContent:'space-between',marginBottom:6}}>
+              <span style={{fontFamily:'var(--font-mono)',fontSize:10,opacity:0.5,letterSpacing:'0.1em'}}>TOTAL</span>
+              <span style={{fontFamily:'var(--font-mono)',fontSize:16,fontWeight:500,color:tweaks.accentColor}}>{fmt(total, tweaks.currency)}</span>
+            </div>
+            <p style={{fontFamily:'var(--font-mono)',fontSize:9,opacity:0.3,letterSpacing:'0.08em',marginBottom:20}}>Shipping calculated at checkout</p>
+            <button style={{
+              width:'100%',background:tweaks.accentColor,color:'#000',border:'none',
+              padding:'16px',fontFamily:'var(--font-display)',fontSize:14,fontWeight:700,
+              letterSpacing:'0.12em',textTransform:'uppercase',cursor:'pointer',
+              transition:'opacity 0.2s',
+            }}
+              onMouseEnter={e => e.currentTarget.style.opacity='0.9'}
+              onMouseLeave={e => e.currentTarget.style.opacity='1'}
+            >
+              Checkout
+            </button>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+// ── ABOUT PAGE ─────────────────────────────────────────────────────────────
+function AboutPage({ tweaks }) {
+  return (
+    <div style={{paddingTop:80,minHeight:'100vh'}}>
+      <div style={{padding:'60px 40px',maxWidth:820}}>
+        <p style={{fontFamily:'var(--font-mono)',fontSize:11,letterSpacing:'0.2em',color:tweaks.accentColor,marginBottom:20,textTransform:'uppercase'}}>— Our Story</p>
+        <h2 style={{fontSize:'clamp(36px,5vw,60px)',fontWeight:700,letterSpacing:'-0.02em',marginBottom:48,lineHeight:1}}>Every piece<br/>tells a<br/><span style={{color:tweaks.accentColor}}>story.</span></h2>
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:40}}>
+          {[
+            ['Uncompromising Quality','Every garment is rigorously inspected before it reaches you. We settle for nothing less than perfect.'],
+            ['Fast Delivery','Orders crafted and shipped within 48 hours. Nationwide delivery in 2–5 days. Free shipping on orders over $50.'],
+            ['Exclusive Drops','Each design is limited. Once sold out, it is gone for good. Be part of the culture before the drop closes.'],
+            ['Made to Last','Premium materials selected for durability and comfort. Pieces designed to be worn, washed, and loved for years.'],
+          ].map(([t,d]) => (
+            <div key={t} style={{borderTop:`1px solid var(--border)`,paddingTop:24}}>
+              <h3 style={{fontWeight:700,fontSize:15,marginBottom:10,letterSpacing:'0.02em'}}>{t}</h3>
+              <p style={{fontSize:13,lineHeight:1.75,opacity:0.55}}>{d}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── TWEAKS PANEL ───────────────────────────────────────────────────────────
+function TweaksPanel({ tweaks, setTweaks, visible }) {
+  if (!visible) return null;
+  const update = (k, v) => {
+    const next = {...tweaks, [k]: v};
+    setTweaks(next);
+    window.parent.postMessage({ type: '__edit_mode_set_keys', edits: next }, '*');
+  };
+  return (
+    <div style={{position:'fixed',bottom:24,right:24,zIndex:500,background:'#111',border:'1px solid #333',padding:'20px',width:240,boxShadow:'0 8px 32px rgba(0,0,0,0.6)',animation:'fadeUp 0.2s ease'}}>
+      <p style={{fontFamily:'var(--font-mono)',fontSize:10,letterSpacing:'0.15em',marginBottom:16,opacity:0.6,textTransform:'uppercase'}}>Tweaks</p>
+      {[['Brand Name','brandName','text'],['Hero Tagline','heroTagline','text'],['Accent Color','accentColor','color']].map(([label,key,type]) => (
+        <div key={key} style={{marginBottom:14}}>
+          <label style={{fontFamily:'var(--font-mono)',fontSize:9,opacity:0.45,letterSpacing:'0.1em',textTransform:'uppercase',display:'block',marginBottom:5}}>{label}</label>
+          <input type={type} value={tweaks[key]} onChange={e => update(key, e.target.value)}
+            style={{width:'100%',background:'#0a0a0a',border:'1px solid #333',color:'var(--fg)',padding:'7px 8px',fontFamily:'var(--font-mono)',fontSize:12,outline:'none', height: type==='color' ? 32 : 'auto'}}
+          />
+        </div>
+      ))}
+      <div style={{marginBottom:14}}>
+        <label style={{fontFamily:'var(--font-mono)',fontSize:9,opacity:0.45,letterSpacing:'0.1em',textTransform:'uppercase',display:'block',marginBottom:5}}>Currency</label>
+        <select value={tweaks.currency} onChange={e => update('currency', e.target.value)}
+          style={{width:'100%',background:'#0a0a0a',border:'1px solid #333',color:'var(--fg)',padding:'7px 8px',fontFamily:'var(--font-mono)',fontSize:12,outline:'none'}}>
+          <option value="VND">VND (₫)</option>
+          <option value="USD">USD ($)</option>
+        </select>
+      </div>
+    </div>
+  );
+}
+
+// ── APP ────────────────────────────────────────────────────────────────────
+function App() {
+  const [tweaks, setTweaks] = useState(TWEAK_DEFAULTS);
+  const [page, setPage] = useState('home');
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [cart, setCart] = useState([]);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [tweaksVisible, setTweaksVisible] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--accent', tweaks.accentColor);
+    document.documentElement.style.setProperty('--bg', tweaks.bgColor);
+  }, [tweaks.accentColor, tweaks.bgColor]);
+
+  useEffect(() => {
+    window.addEventListener('message', e => {
+      if (e.data?.type === '__activate_edit_mode') setTweaksVisible(true);
+      if (e.data?.type === '__deactivate_edit_mode') setTweaksVisible(false);
+    });
+    window.parent.postMessage({ type: '__edit_mode_available' }, '*');
+  }, []);
+
+  const addToCart = (item) => {
+    setCart(c => {
+      const idx = c.findIndex(i => i.id === item.id && i.selectedSize === item.selectedSize && i.selectedColor === item.selectedColor);
+      if (idx >= 0) { const n = [...c]; n[idx].qty += item.qty; return n; }
+      return [...c, item];
+    });
+  };
+  const removeFromCart = (idx) => setCart(c => c.filter((_,i) => i !== idx));
+  const updateQty = (idx, delta) => setCart(c => c.map((item, i) => i === idx ? {...item, qty: Math.max(1, item.qty + delta)} : item));
+
+  return (
+    <div style={{minHeight:'100vh',background:tweaks.bgColor,color:'var(--fg)'}}>
+      <Nav cartCount={cart.reduce((s,i) => s+i.qty, 0)} onCartOpen={() => setCartOpen(true)} tweaks={tweaks} page={page} setPage={setPage} />
+
+      {page === 'home' && (
+        <>
+          <Hero tweaks={tweaks} setPage={setPage} />
+          {/* Featured section */}
+          <div style={{padding:'80px 40px'}}>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-end',marginBottom:40}}>
+              <div>
+                <p style={{fontFamily:'var(--font-mono)',fontSize:10,letterSpacing:'0.2em',color:tweaks.accentColor,marginBottom:8,textTransform:'uppercase'}}>— Featured</p>
+                <h2 style={{fontSize:'clamp(28px,3vw,44px)',fontWeight:700,letterSpacing:'-0.02em'}}>Bestsellers</h2>
+              </div>
+              <button onClick={() => setPage('shop')} style={{background:'none',border:'none',color:tweaks.accentColor,fontFamily:'var(--font-mono)',fontSize:11,letterSpacing:'0.15em',cursor:'pointer',textTransform:'uppercase'}}>
+                View all →
+              </button>
+            </div>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(260px,1fr))',gap:1,background:'var(--border)'}}>
+              {PRODUCTS.slice(0,4).map(p => (
+                <div key={p.id} style={{background:'var(--bg)'}}>
+                  <ProductCard product={p} onSelect={setSelectedProduct} tweaks={tweaks} />
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+
+      {page === 'shop' && <ShopPage tweaks={tweaks} onSelect={setSelectedProduct} />}
+      {page === 'about' && <AboutPage tweaks={tweaks} />}
+
+      {selectedProduct && (
+        <ProductModal product={selectedProduct} onClose={() => setSelectedProduct(null)} onAddToCart={addToCart} tweaks={tweaks} />
+      )}
+
+      {cartOpen && (
+        <CartSidebar cart={cart} onClose={() => setCartOpen(false)} onRemove={removeFromCart} onUpdateQty={updateQty} tweaks={tweaks} />
+      )}
+
+      <TweaksPanel tweaks={tweaks} setTweaks={setTweaks} visible={tweaksVisible} />
+
+      {/* Footer */}
+      <footer style={{borderTop:'1px solid var(--border)',padding:'32px 40px',display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:16}}>
+        <span style={{fontWeight:700,letterSpacing:'0.15em',fontSize:14}}>{tweaks.brandName}</span>
+        <span style={{fontFamily:'var(--font-mono)',fontSize:9,opacity:0.3,letterSpacing:'0.1em'}}>© 2026 {tweaks.brandName} — LIMITED EDITION APPAREL</span>
+        <div style={{display:'flex',gap:20}}>
+          {['Policy','Support','Contact'].map(t => (
+            <span key={t} style={{fontFamily:'var(--font-mono)',fontSize:10,opacity:0.4,letterSpacing:'0.1em',cursor:'pointer'}}>{t}</span>
+          ))}
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
